@@ -135,6 +135,10 @@ pub struct Grid<T> {
 
     /// Maximum number of lines in history.
     max_scroll_limit: usize,
+
+    /// Monotonically increasing count of lines scrolled off the top of the screen.
+    /// Incremented in scroll_up when region starts at line 0 (normal scrolling).
+    total_lines_scrolled: u64,
 }
 
 impl<T: GridCell + Default + PartialEq> Grid<T> {
@@ -147,6 +151,7 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
             cursor: Cursor::default(),
             lines,
             columns,
+            total_lines_scrolled: 0,
         }
     }
 
@@ -270,6 +275,9 @@ impl<T: GridCell + Default + PartialEq> Grid<T> {
 
         // Only rotate the entire history if the active region starts at the top.
         if region.start == 0 {
+            // Track total lines scrolled for external consumers (e.g., selection adjustment).
+            self.total_lines_scrolled += positions as u64;
+
             // Create scrollback for the new lines.
             self.increase_scroll_limit(positions);
 
@@ -431,6 +439,12 @@ impl<T> Grid<T> {
     #[inline]
     pub fn display_offset(&self) -> usize {
         self.display_offset
+    }
+
+    /// Monotonically increasing count of lines that have scrolled off the top of the screen.
+    #[inline]
+    pub fn total_lines_scrolled(&self) -> u64 {
+        self.total_lines_scrolled
     }
 
     #[inline]
